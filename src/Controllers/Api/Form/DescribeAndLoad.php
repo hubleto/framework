@@ -18,7 +18,8 @@ class DescribeAndLoad extends \Hubleto\Framework\Controllers\ApiController {
   public function response(): array
   {
     try {
-      $descripiton = $this->model->describeForm()->toArray();
+      $description = $this->model->describeForm()->toArray();
+      $description = $this->eventManager()->fire('onAfterDescribeForm', [ $description ], $description);
 
       $record = [];
 
@@ -30,7 +31,7 @@ class DescribeAndLoad extends \Hubleto\Framework\Controllers\ApiController {
       }
 
       return [
-        "description" => $descripiton,
+        "description" => $description,
         "record" => $record,
       ];
     } catch (\Throwable $e) {

@@ -43,6 +43,7 @@ class DescribeAndLoad extends \Hubleto\Framework\Controllers\ApiController {
         }
       } else {
         $description = $this->model->describeTable()->toArray();
+        $description = $this->eventManager()->fire('onAfterDescribeTable', [ $description ], $description);
       }
 
 

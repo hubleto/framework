@@ -14,6 +14,8 @@ class EventManager extends Core implements EventManagerInterface
   /** @var array<EventListenerInterface> */
   protected array $listeners = [];
 
+  private bool $stopPropagation = false;
+
   public function init(): void
   {
   }
@@ -34,13 +36,25 @@ class EventManager extends Core implements EventManagerInterface
     return $this->listeners;
   }
 
-  public function fire(string $event, array $args): void
+  public function stop(): void
   {
+    $this->stopPropagation = true;
+  }
+
+  public function fire(string $event, array $args, mixed $defaultReturnValue = null): mixed
+  {
+    $returnValue = $defaultReturnValue;
+
+    $this->stopPropagation = false;
+
     if (isset($this->listeners[$event]) && is_array($this->listeners[$event])) {
       foreach ($this->listeners[$event] as $listener) {
-        call_user_func_array([$listener, $event], $args);
+        $returnValue = call_user_func_array([$listener, $event], $args);
+        if ($this->stopPropagation) break;
       }
     }
+
+    return $returnValue;
   }
 
 }

@@ -52,7 +52,7 @@ class Model extends Core implements Interfaces\ModelInterface
 
   public ?array $junctions = [];
 
-  /** @property array<string, \Hubleto\Framework\Interfaces\ColumnInterface> */
+  /** @var array<string, \Hubleto\Framework\Interfaces\ColumnInterface> */
   protected array $columns = [];
 
   public bool $isExtendableByCustomColumns = false;
@@ -89,6 +89,7 @@ class Model extends Core implements Interfaces\ModelInterface
     $this->shortName = end($tmp);
 
     $this->columns = $this->describeColumns();
+    $this->columns = $this->eventManager()->fire('onModelAfterDescribeColumns', [ $this->fullName, $this->columns ], $this->columns);
 
   }
 
@@ -507,7 +508,9 @@ class Model extends Core implements Interfaces\ModelInterface
     $description->inputs = [];
     foreach ($columns as $columnName => $column) {
       if ($columnName == 'id') continue;
-      $description->inputs[$columnName] = $this->describeInput($columnName);
+      $inputDescription = $this->describeInput($columnName);
+      $inputDescription = $this->eventManager()->fire('onModelAfterDescribeInput', [ $inputDescription ]);
+      $description->inputs[$columnName] = $inputDescription;
     }
 
     // $description->permissions = [
