@@ -26,7 +26,7 @@ class CrudController extends \Hubleto\Framework\Controller
     array $orderBy = [],
     int $itemsPerPage = 15,
     int $page = 0,
-    string $dataView = ''
+    string $view = ''
   ): array
   {
     return [

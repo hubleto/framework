@@ -220,7 +220,7 @@ class EloquentRecordManager extends \Illuminate\Database\Eloquent\Model implemen
    * @param array $orderBy
    * @param int $itemsPerPage
    * @param int $page
-   * @param string $dataView
+   * @param string $view
    * @param mixed 
    * 
    * @return array
@@ -232,7 +232,7 @@ class EloquentRecordManager extends \Illuminate\Database\Eloquent\Model implemen
     array $orderBy = [],
     int $itemsPerPage = 15,
     int $page = 0,
-    string $dataView = ''
+    string $view = ''
   ): array
   {
     $this->maxReadLevel = $this->model->getMaxReadLevelForLoadTableData();
@@ -251,7 +251,7 @@ class EloquentRecordManager extends \Illuminate\Database\Eloquent\Model implemen
 
     $tableData['records'] = $this->model->onAfterLoadRecords($tableData['records']);
 
-    if ($dataView == 'tree') {
+    if ($view == 'tree') {
       $query = $this->prepareReadQuery();
       $allRecords = $query->get()->toArray();
       $tableData['tree'] = $this->model->convertRecordsToTree($allRecords);

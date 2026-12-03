@@ -30,7 +30,7 @@ class LoadTableData extends \Hubleto\Framework\Controllers\ApiController {
     $orderBy = $this->router()->urlParamAsArray('orderBy');
     $itemsPerPage = $this->router()->urlParamAsInteger('itemsPerPage', 15);
     $page = $this->router()->urlParamAsInteger('page');
-    $dataView = $this->router()->urlParamAsString('dataView');
+    $view = $this->router()->urlParamAsString('view');
 
     try {
       if (!empty($crudController)) {
@@ -43,7 +43,7 @@ class LoadTableData extends \Hubleto\Framework\Controllers\ApiController {
             $orderBy,
             $itemsPerPage,
             $page,
-            $dataView,
+            $view,
           );
         } else {
           throw new \Exception('Invalid loader controller.');
@@ -55,7 +55,7 @@ class LoadTableData extends \Hubleto\Framework\Controllers\ApiController {
           $orderBy,
           $itemsPerPage,
           $page,
-          $dataView,
+          $view,
         );
       }
     } catch (\Throwable $e) {
