@@ -42,7 +42,7 @@ class Env extends Core implements EnvInterface
     if (empty($this->secureFolder)) $this->secureFolder = $this->projectFolder . '/secure';
 
     $this->uploadFolder = $this->config()->getAsString('uploadFolder');
-    if (empty($this->uploadFolder)) $this->secureFolder = $this->projectFolder . '/upload';
+    if (empty($this->uploadFolder)) $this->uploadFolder = $this->projectFolder . '/upload';
 
     $this->tmpFolder = $this->config()->getAsString('tmpFolder');
     if (empty($this->tmpFolder)) $this->tmpFolder = $this->projectFolder . '/tmp';
