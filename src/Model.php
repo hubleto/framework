@@ -845,11 +845,7 @@ class Model extends Core implements Interfaces\ModelInterface
    */
   public function onAfterCreate(array $savedRecord): array
   {
-    // invalidate lookup cache
-    $this->config()->save('cache/lookup/' . $this->fullName, json_encode([
-      'expiry' => 0,
-      'data' => []
-    ]));
+    $this->invalidateLookupCache();
 
     $this->eventManager()->fire('onModelAfterCreate', [ $this, $savedRecord ]);
     return $savedRecord;
@@ -863,11 +859,7 @@ class Model extends Core implements Interfaces\ModelInterface
    */
   public function onAfterUpdate(array $originalRecord, array $savedRecord): array
   {
-    // invalidate lookup cache
-    $this->config()->save('cache/lookup/' . $this->fullName, json_encode([
-      'expiry' => 0,
-      'data' => []
-    ]));
+    $this->invalidateLookupCache();
 
     $this->eventManager()->fire('onModelAfterUpdate', [ $this, $originalRecord, $savedRecord ]);
     return $savedRecord;
@@ -880,14 +872,32 @@ class Model extends Core implements Interfaces\ModelInterface
    */
   public function onAfterDelete(int $id): int
   {
-    // invalidate lookup cache
-    $this->config()->save('cache/lookup/' . $this->fullName, json_encode([
-      'expiry' => 0,
-      'data' => []
-    ]));
+    $this->invalidateLookupCache();
 
     $this->eventManager()->fire('onModelAfterDelete', [ $this, $id ]);
     return $id;
+  }
+
+  /**
+   * Invalidates cached answers of the lookup of this model (see Controllers\Api\Record\Lookup).
+   * The answers are cached in sessions of the users, so they cannot be removed here. Instead, the time
+   * of the invalidation is saved and the answers cached before it are not used.
+   *
+   * @return void
+   */
+  public function invalidateLookupCache(): void
+  {
+    $this->config()->save('cache/lookupInvalidatedAt/' . $this->fullName, (string) microtime(true));
+  }
+
+  /**
+   * Returns the time (microtime) of the last invalidation of the lookup cache of this model.
+   *
+   * @return float
+   */
+  public function getLookupCacheInvalidatedAt(): float
+  {
+    return (float) $this->config()->getAsString('cache/lookupInvalidatedAt/' . $this->fullName, '0');
   }
 
   /**

@@ -18,6 +18,12 @@ class EloquentRecordManager extends \Illuminate\Database\Eloquent\Model implemen
   public int $maxReadLevel = 2;
 
   /**
+   * Set to true if prepareLookupQuery() reads the 'formRecord' URL param (the record of the form with the lookup).
+   * Answers of the lookup are then cached separately for each form record. Otherwise they are shared by all forms.
+   */
+  public bool $lookupDependsOnFormRecord = false;
+
+  /**
    * Shortcut for the loader service.
    *
    * @return Loader
@@ -349,7 +355,7 @@ class EloquentRecordManager extends \Illuminate\Database\Eloquent\Model implemen
 
     $query = $query->selectRaw(join(',', $selectRaw));
 
-    foreach ($this->model->relations as $relationName => $relation) $query = $query->with($relationName);
+    // foreach ($this->model->relations as $relationName => $relation) $query = $query->with($relationName);
 
     return $query;
   }
