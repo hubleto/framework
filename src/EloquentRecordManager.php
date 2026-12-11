@@ -144,27 +144,45 @@ class EloquentRecordManager extends \Illuminate\Database\Eloquent\Model implemen
   }
 
   /**
-   * [Description for prepareRelationsForReadQuery]
+   * Adds relations of the model to the read query (eager loading), recursively up to maxReadLevel.
+   *
+   * $includeRelations can contain nested relations in dot notation, e.g. ['TAGS', 'TAGS.TAG']. Then the
+   * relations of TAGS are limited to TAG. A relation without nested entries (e.g. TAG here) includes all
+   * its relations, up to maxReadLevel. A nested entry includes its parent too ('TAGS.TAG' includes TAGS).
    *
    * @param mixed|null $query
    * @param int $level
-   * @param array|null|null $includeRelations
-   * 
-   * @return array
-   * 
+   * @param array|null $includeRelations If not null, only these relations will be included.
+   *
+   * @return mixed
+   *
    */
   public function prepareRelationsForReadQuery(mixed $query = null, int $level = 0, array|null $includeRelations = null): mixed
   {
 
     foreach ($this->model->relations as $relName => $relDefinition) {
-      if (is_array($includeRelations) && !in_array($relName, $includeRelations)) continue;
+      $nestedIncludeRelations = null;
+
+      if (is_array($includeRelations)) {
+        $nestedIncludeRelations = [];
+        foreach ($includeRelations as $includeRelation) {
+          if (is_string($includeRelation) && str_starts_with($includeRelation, $relName . '.')) {
+            $nestedIncludeRelations[] = substr($includeRelation, strlen($relName) + 1);
+          }
+        }
+
+        if (!in_array($relName, $includeRelations) && empty($nestedIncludeRelations)) continue;
+
+        // no nested entries: all relations of the relation are included
+        if (empty($nestedIncludeRelations)) $nestedIncludeRelations = null;
+      }
 
       $relModel = new $relDefinition[1]();
       $relModel->record->maxReadLevel = $this->maxReadLevel;
 
       if ($level < $this->maxReadLevel) {
-        $query->with([$relName => function($q) use($relModel, $level) {
-          return $relModel->record->prepareReadQuery($q, $level + 1);
+        $query->with([$relName => function($q) use($relModel, $level, $nestedIncludeRelations) {
+          return $relModel->record->prepareReadQuery($q, $level + 1, $nestedIncludeRelations);
         }]);
       }
     }
