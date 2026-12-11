@@ -14,6 +14,12 @@ class SessionManager extends Core implements SessionManagerInterface
   private string $salt = '';
   private bool $cookieSent = false;
 
+  // True when the session data has been read into $_SESSION in this request. PHP keeps $_SESSION
+  // after session_write_close(), so get() and isset() then read it without opening the session again.
+  // Opening the session (reading and locking its file) for every read was slow, e.g. translate() reads
+  // the language of the user from the session for every string.
+  private bool $loaded = false;
+
   public function __construct()
   {
     parent::__construct();
@@ -49,7 +55,7 @@ class SessionManager extends Core implements SessionManagerInterface
 
       if ($this->cookieSent) $options['use_cookies'] = 0;
 
-      session_start($options);
+      if (session_start($options)) $this->loaded = true;
       $this->cookieSent = true;
 
       // define('_SESSION_ID', session_id());
@@ -87,13 +93,27 @@ class SessionManager extends Core implements SessionManagerInterface
     $this->sessionManager()->stop(false);
   }
 
+  /**
+   * Reads the session data into $_SESSION, once in a request. Changes of the session made by other requests
+   * after that are not seen until the next request. Writes (set(), push(), unset(), clear()) open the session
+   * again, so they save the current data of the session.
+   *
+   * @return void
+   */
+  private function load(): void
+  {
+    if (!$this->loaded) {
+      $this->sessionManager()->start(false);
+      $this->sessionManager()->stop();
+    }
+  }
+
   public function get(string $path = '', string $key = ''): mixed
   {
-    $this->sessionManager()->start(false);
+    $this->load();
     if (empty($key)) $key = $this->salt;
     if ($path == '') $value = $_SESSION[$key] ?? [];
     else $value = $_SESSION[$key][$path] ?? null;
-    $this->sessionManager()->stop();
     return $value;
   }
 
@@ -107,10 +127,8 @@ class SessionManager extends Core implements SessionManagerInterface
 
   public function isset(string $path): bool
   {
-    $this->sessionManager()->start(false);
-    $isset = isset($_SESSION[$this->salt][$path]);
-    $this->sessionManager()->stop();
-    return $isset;
+    $this->load();
+    return isset($_SESSION[$this->salt][$path]);
   }
 
   public function unset(string $path): void
