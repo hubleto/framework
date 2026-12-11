@@ -26,7 +26,30 @@ class Renderer extends Core implements RendererInterface
   public array $lastRenderedContentParams;
   public string $lastRenderedView;
 
+  /**
+   * Twig namespaces added before Twig was initialized, as [folder, namespace] pairs.
+   *
+   * @var array<int, array{0: string, 1: string}>
+   */
+  protected array $pendingTwigNamespaces = [];
+
+  /**
+   * Twig is initialized lazily on its first use (see getTwig()),
+   * because requests returning JSON do not need it.
+   *
+   * @return void
+   */
   public function init(): void
+  {
+  }
+
+  /**
+   * Initializes Twig environment. Called on first use of Twig.
+   * Override this method to add Twig paths, functions or extensions.
+   *
+   * @return void
+   */
+  public function initTwig(): void
   {
     $this->twigLoader = new \Twig\Loader\FilesystemLoader();
     $this->twig = new \Twig\Environment($this->twigLoader, array(
@@ -95,6 +118,13 @@ class Renderer extends Core implements RendererInterface
 
   public function getTwig(): \Twig\Environment
   {
+    if (!isset($this->twig)) {
+      $this->initTwig();
+      foreach ($this->pendingTwigNamespaces as [$folder, $namespace]) {
+        $this->twigLoader->addPath($folder, $namespace);
+      }
+      $this->pendingTwigNamespaces = [];
+    }
     return $this->twig;
   }
 
@@ -109,14 +139,18 @@ class Renderer extends Core implements RendererInterface
    */
   public function addNamespace(string $folder, string $namespace)
   {
-    if (isset($this->twigLoader) && is_dir($folder)) {
+    if (!is_dir($folder)) return;
+
+    if (isset($this->twigLoader)) {
       $this->twigLoader->addPath($folder, $namespace);
+    } else {
+      $this->pendingTwigNamespaces[] = [$folder, $namespace];
     }
   }
 
   public function renderView(string $view, array $vars = []): string
   {
-    return $this->twig->render($view, $vars);
+    return $this->getTwig()->render($view, $vars);
   }
 
   /**

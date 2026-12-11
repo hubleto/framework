@@ -19,6 +19,12 @@ class Model extends Core implements Interfaces\ModelInterface
   const BELONGS_TO = 'belongsTo';
 
   /**
+   * Config path prefix of the time of the last change of the data of a model, followed by the model's full name.
+   * Saved on each create, update or delete done through the model (see invalidateLookupCache()).
+   */
+  const CONFIG_PATH_INVALIDATED_AT = 'cache/lookupInvalidatedAt/';
+
+  /**
    * Full name of the model. Useful for getModel() function
    */
   public string $fullName = "";
@@ -887,7 +893,7 @@ class Model extends Core implements Interfaces\ModelInterface
    */
   public function invalidateLookupCache(): void
   {
-    $this->config()->save('cache/lookupInvalidatedAt/' . $this->fullName, (string) microtime(true));
+    $this->config()->save(self::CONFIG_PATH_INVALIDATED_AT . $this->fullName, (string) microtime(true));
   }
 
   /**
@@ -897,7 +903,7 @@ class Model extends Core implements Interfaces\ModelInterface
    */
   public function getLookupCacheInvalidatedAt(): float
   {
-    return (float) $this->config()->getAsString('cache/lookupInvalidatedAt/' . $this->fullName, '0');
+    return (float) $this->config()->getAsString(self::CONFIG_PATH_INVALIDATED_AT . $this->fullName, '0');
   }
 
   /**
