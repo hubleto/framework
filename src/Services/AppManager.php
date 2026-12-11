@@ -462,4 +462,14 @@ class AppManager extends Core implements AppManagerInterface
     return in_array($appNamespace, $safeApps);
   }
 
+  /**
+   * Throws an exception (= the action fails) if the community app is not enabled.
+   */
+  public function requireApp(string $appShortName): void
+  {
+    if (!$this->appManager()->getCommunityApp($appShortName)) {
+      throw new \Exception($appShortName . ' app is required and not enabled.');
+    }
+  }
+
 }

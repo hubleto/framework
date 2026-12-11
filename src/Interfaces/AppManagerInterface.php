@@ -25,6 +25,7 @@ interface AppManagerInterface
   public function disableApp(string $appNamespace): void;
   public function enableApp(string $appNamespace): void;
   public function canAppDangerouslyInjectDesktopHtmlContent(string $appNamespace): bool;
+  public function requireApp(string $appShortName): void;
 
   public function hasEnterpriseAppsEnabled(): bool;
   public function hasExternalAppsEnabled(): bool;
