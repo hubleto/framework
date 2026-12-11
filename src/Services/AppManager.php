@@ -22,6 +22,9 @@ class AppManager extends Core implements AppManagerInterface
   /** @var array<string> */
   public array $registeredAppNamespaces = [];
 
+  /** @var array<string, mixed> Integrations initialized by getIntegration(), keyed by their class. */
+  protected array $integrations = [];
+
   /**
    * [Description for init]
    *
@@ -282,6 +285,56 @@ class AppManager extends Core implements AppManagerInterface
   public function getInstalledApps(): array
   {
     return array_merge($this->enabledApps, $this->disabledApps);
+  }
+
+  /**
+   * Returns the integration of the app with another app (class `<app namespace>\Integrations\<integrationName>`),
+   * e.g. integration of the Deals app with the Calendar app. The integration is initialized
+   * (its `init($app)` is called) only once, when it is requested for the first time.
+   * Integrations are therefore loaded only when the integrated app needs them, not in every request.
+   *
+   * @param AppInterface $app App providing the integration.
+   * @param string $integrationName Name of the integration, usually the name of the integrated app.
+   *
+   * @return mixed Initialized integration or null if the app does not provide it.
+   */
+  public function getIntegration(AppInterface $app, string $integrationName): mixed
+  {
+    $integrationClass = $app->namespace . '\\Integrations\\' . $integrationName;
+
+    if (!array_key_exists($integrationClass, $this->integrations)) {
+      $this->integrations[$integrationClass] = null;
+
+      if (class_exists($integrationClass)) {
+        $integration = $this->getService($integrationClass);
+
+        // stored before init() to prevent recursion, if init() requests the integration again
+        $this->integrations[$integrationClass] = $integration;
+
+        try {
+          if (method_exists($integration, 'init')) $integration->init($app);
+        } catch (\Throwable $e) {
+          $this->logger()->error("Integration {$integrationClass} failed to init: " . $e->getMessage() . "\n" . $e->getTraceAsString());
+        }
+      }
+    }
+
+    return $this->integrations[$integrationClass];
+  }
+
+  /**
+   * Initializes given integration of all enabled apps, e.g. integrations with the Calendar app
+   * before the Calendar app reads registered calendars. Each integration is initialized only once.
+   *
+   * @param string $integrationName Name of the integration, usually the name of the integrated app.
+   *
+   * @return void
+   */
+  public function initIntegrations(string $integrationName): void
+  {
+    foreach ($this->getEnabledApps() as $app) {
+      $this->getIntegration($app, $integrationName);
+    }
   }
 
   /**

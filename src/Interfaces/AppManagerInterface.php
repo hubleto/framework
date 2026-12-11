@@ -17,6 +17,8 @@ interface AppManagerInterface
   public function getDisabledApps(): array;
   public function getInstalledApps(): array;
   public function getActivatedApp(): null|AppInterface;
+  public function getIntegration(AppInterface $app, string $integrationName): mixed;
+  public function initIntegrations(string $integrationName): void;
   public function getApp(string $appNamespace): null|AppInterface;
   public function getCommunityApp(string $appShortName): null|AppInterface;
   public function isAppInstalled(string $appNamespace): bool;

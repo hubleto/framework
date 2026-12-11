@@ -135,15 +135,109 @@ class App extends Core implements Interfaces\AppInterface
     $this->viewNamespace = $this->namespace;
     $this->viewNamespace = str_replace('\\', ':', $this->viewNamespace);
 
-    $manifestFile = $this->srcFolder . '/manifest.yaml';
-    if (is_file($manifestFile)) {
-      $this->manifest = (array) \Symfony\Component\Yaml\Yaml::parse((string) file_get_contents($manifestFile));
-    } else {
-      $this->manifest = [];
-    }
+    $this->manifest = $this->loadManifest($this->srcFolder . '/manifest.yaml');
 
     $this->validateManifest();
 
+  }
+
+  /**
+   * Parsed manifests of all apps cached in one file: [ path to manifest.yaml => [ 'modified' => ..., 'manifest' => [...] ] ].
+   * Loaded once per request by loadManifest().
+   *
+   * @var array<string, array>|null
+   */
+  protected static ?array $manifestCache = null;
+
+  /** If true, manifest cache will be saved at the end of the request. */
+  protected static bool $manifestCacheChanged = false;
+
+  /**
+   * Returns path to the file with cached manifests (in the tmp folder) or an empty string if there is no tmp folder.
+   * The tmp folder is the same as Env::$tmpFolder, but it is read from the config to not create Env before the config is set.
+   *
+   * @return string
+   */
+  protected function getManifestCacheFile(): string
+  {
+    try {
+      $tmpFolder = $this->config()->getAsString('tmpFolder');
+      $projectFolder = $this->config()->getAsString('projectFolder');
+      if (empty($tmpFolder) && !empty($projectFolder)) $tmpFolder = $projectFolder . '/tmp';
+      return empty($tmpFolder) ? '' : $tmpFolder . '/manifests.php';
+    } catch (\Throwable $e) {
+      return '';
+    }
+  }
+
+  /**
+   * Loads the manifest of the app. Apps are constructed in every request, so parsed manifests of all apps
+   * are cached in one PHP file in the tmp folder (cached by opcache). The YAML is parsed again only when
+   * manifest.yaml changes.
+   *
+   * @param string $manifestFile Path to manifest.yaml.
+   *
+   * @return array Parsed manifest, empty if the file does not exist.
+   */
+  public function loadManifest(string $manifestFile): array
+  {
+    $manifestModified = @filemtime($manifestFile);
+    if ($manifestModified === false) return [];
+
+    $cacheFile = $this->getManifestCacheFile();
+
+    if (self::$manifestCache === null) {
+      $cached = ($cacheFile != '' && is_file($cacheFile)) ? @include $cacheFile : [];
+      self::$manifestCache = is_array($cached) ? $cached : [];
+    }
+
+    $cached = self::$manifestCache[$manifestFile] ?? null;
+    if (is_array($cached) && ($cached['modified'] ?? 0) === $manifestModified && is_array($cached['manifest'] ?? null)) {
+      return $cached['manifest'];
+    }
+
+    $manifest = (array) \Symfony\Component\Yaml\Yaml::parse((string) file_get_contents($manifestFile));
+
+    self::$manifestCache[$manifestFile] = [
+      'modified' => $manifestModified,
+      'manifest' => $manifest,
+    ];
+
+    // saved once at the end of the request, not after each parsed manifest
+    if ($cacheFile != '' && !self::$manifestCacheChanged) {
+      self::$manifestCacheChanged = true;
+      register_shutdown_function([self::class, 'saveManifestCache'], $cacheFile);
+    }
+
+    return $manifest;
+  }
+
+  /**
+   * Saves parsed manifests loaded by loadManifest(). Called at the end of the request, if any manifest was parsed.
+   *
+   * @param string $cacheFile
+   *
+   * @return void
+   */
+  public static function saveManifestCache(string $cacheFile): void
+  {
+    if (!self::$manifestCacheChanged || !is_array(self::$manifestCache)) return;
+    self::$manifestCacheChanged = false;
+
+    $cacheFolder = dirname($cacheFile);
+    if (!is_dir($cacheFolder)) @mkdir($cacheFolder, 0775, true);
+
+    // written to a temporary file first, so that other requests never include a half-written file
+    $tmpFile = $cacheFile . '.' . uniqid('', true) . '.tmp';
+    $content = '<?php return ' . var_export(self::$manifestCache, true) . ';';
+
+    if (@file_put_contents($tmpFile, $content) !== false) {
+      if (@rename($tmpFile, $cacheFile)) {
+        if (function_exists('opcache_invalidate')) @opcache_invalidate($cacheFile, true);
+      } else {
+        @unlink($tmpFile);
+      }
+    }
   }
 
   /**
