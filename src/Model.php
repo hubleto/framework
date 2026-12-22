@@ -63,6 +63,9 @@ class Model extends Core implements Interfaces\ModelInterface
   public string $permission = '';
   public array $rolePermissions = []; // example: [ [UserRole::ROLE_CHIEF_OFFICER => [true, true, true, true]] ]
 
+  /** @var array<int, array{0: string, 1: string}> [context, contextInner] of parent models */
+  public array $parentTranslationContexts = [];
+
   public function __construct()
   {
 
@@ -75,6 +78,19 @@ class Model extends Core implements Interfaces\ModelInterface
     if (isset($m[1]) && isset($m[2])) {
       $this->translationContext = str_replace('\\', '-', strtolower($m[1] . '\\Loader'));
       $this->translationContextInner = 'Models\\' . $m[2];
+    }
+
+    // Translation contexts of parent models. Used when a model replaces another
+    // one (e.g. through dependency injection) and the strings come from the parent.
+    $parentReflection = $reflection->getParentClass();
+    while ($parentReflection && $parentReflection->getName() != self::class) {
+      if (preg_match('/^(.*?)\\\Models\\\(.*?)$/', $parentReflection->getName(), $pm)) {
+        $this->parentTranslationContexts[] = [
+          str_replace('\\', '-', strtolower($pm[1] . '\\Loader')),
+          'Models\\' . $pm[2],
+        ];
+      }
+      $parentReflection = $parentReflection->getParentClass();
     }
 
     $recordManagerClass = $this->recordManagerClass;
@@ -897,6 +913,33 @@ class Model extends Core implements Interfaces\ModelInterface
   {
     $this->eventManager()->fire('onModelAfterLoadRecords', [ $this, $records ]);
     return $records;
+  }
+
+  /**
+   * Translates the string in the model's own context. If there is no translation there,
+   * the contexts of parent models are tried, so that a model which replaces another one
+   * (e.g. a custom Customer model) keeps the translations of the original model.
+   *
+   * @param array<string, string> $vars
+   */
+  public function translate(string $string, array $vars = [], string $contextInner = ''): string
+  {
+    $translated = parent::translate($string, $vars, $contextInner);
+
+    if (!empty($contextInner) || empty($this->parentTranslationContexts)) return $translated;
+
+    $untranslated = $string;
+    foreach ($vars as $varName => $varValue) {
+      $untranslated = str_replace('{{ ' . $varName . ' }}', $varValue, $untranslated);
+    }
+    if ($translated !== $untranslated) return $translated;
+
+    foreach ($this->parentTranslationContexts as [$parentContext, $parentContextInner]) {
+      $parentTranslated = $this->translator()->translate($this, $string, $vars, $parentContext . ':' . $parentContextInner);
+      if ($parentTranslated !== $untranslated) return $parentTranslated;
+    }
+
+    return $translated;
   }
 
 }

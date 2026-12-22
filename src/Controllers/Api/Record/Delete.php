@@ -19,12 +19,12 @@ class Delete extends \Hubleto\Framework\Controllers\ApiController {
   {
     $ok = false;
     $rowsAffected = 0;
+    $id = $this->router()->urlParamAsInteger('id');
 
     if ($this->config()->getAsBool('encryptRecordIds')) {
       $hash = $this->router()->urlParamAsString('hash');
       $ok = $hash == \Hubleto\Framework\Helper::encrypt($this->router()->urlParamAsString('id'), '', true);
     } else {
-      $id = $this->router()->urlParamAsInteger('id');
       $ok = $id > 0;
     }
 
@@ -38,15 +38,29 @@ class Delete extends \Hubleto\Framework\Controllers\ApiController {
         $this->model->onAfterDelete((int) $id);
       } catch (\Hubleto\Framework\Exceptions\RecordSaveException $e) {
         throw $e;
+      } catch (\Illuminate\Database\QueryException $e) {
+        // integrity constraint violation: other records depend on this one
+        if ((string) ($e->errorInfo[0] ?? $e->getCode()) == '23000') {
+          throw new \Exception($this->translate('The record cannot be deleted because other records depend on it. Delete or change the dependent records first.'));
+        }
+        throw new \Exception($this->renderer()->renderExceptionHtml($e, [$this->model]));
       } catch (\Throwable $e) {
         $error = $e->getMessage();
         $errorHtml = $this->renderer()->renderExceptionHtml($e, [$this->model]);
         throw new \Exception($errorHtml);
       }
 
+      if ($rowsAffected <= 0) {
+        return [
+          'id' => $id,
+          'status' => 'error',
+          'message' => $this->translate('The record was not deleted.'),
+        ];
+      }
+
       $return = [
         'id' => $id,
-        'status' => ($rowsAffected > 0),
+        'status' => true,
       ];
 
       // if ($error) $return['error'] = $error;
