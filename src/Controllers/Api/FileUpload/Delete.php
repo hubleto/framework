@@ -17,14 +17,14 @@ class Delete extends \Hubleto\Framework\Controller
       ;
 
       if (is_file($fileFullPath)) {
-        if (!unlink($fileFullPath)) throw new \Exception("The deletion of the file encountered an error");
+        if (!unlink($fileFullPath)) throw new \Exception($this->translate("The deletion of the file encountered an error"));
       } else {
-        throw new \Exception("File not found");
+        throw new \Exception($this->translate("File not found"));
       }
 
       return [
         'status' => 'success',
-        'message' => 'The file has been successfully deleted'
+        'message' => $this->translate('The file has been successfully deleted')
       ];
     } catch (\Exception $e) {
       http_response_code(400);

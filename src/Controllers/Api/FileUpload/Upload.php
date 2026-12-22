@@ -20,7 +20,7 @@ class Upload extends \Hubleto\Framework\Controller
 
       return [
         'status' => 'success',
-        'message' => 'The file has been successfully uploaded',
+        'message' => $this->translate('The file has been successfully uploaded'),
         'uploadedFiles' => $uploadedFiles
       ];
     } catch (\Exception $e) {
@@ -73,7 +73,7 @@ class Upload extends \Hubleto\Framework\Controller
     $destinationFile = "{$uploadFolder}/{$folderPath}/{$fileName}";
 
     if (in_array($uploadedFileExtension, ['php', 'sh', 'exe', 'bat', 'htm', 'html', 'htaccess'])) {
-      throw new \Exception('This file type cannot be uploaded');
+      throw new \Exception($this->translate('This file type cannot be uploaded'));
     }
     // elseif (!empty($_FILES['upload']['error'])) {
     //
@@ -87,11 +87,11 @@ class Upload extends \Hubleto\Framework\Controller
     //
 
     if (is_file($destinationFile)) {
-      throw new \Exception("The file already exists");
+      throw new \Exception($this->translate("The file already exists"));
     }
 
     if (!move_uploaded_file($sourceFile, $destinationFile)) {
-      throw new \Exception("An error occurred during the file upload");
+      throw new \Exception($this->translate("An error occurred during the file upload"));
     }
 
     return [

@@ -23,7 +23,9 @@ class Image extends \Hubleto\Framework\Db\Column\File
 
       $isAllowedImage = isset(self::EXTENSION_BY_IMAGE_TYPE[$imageType]);
       if (!$isAllowedImage) {
-        throw new \Exception($this->getTitle() . ': Only PNG, JPEG, GIF and WebP images can be uploaded.');
+        $message = 'Only PNG, JPEG, GIF and WebP images can be uploaded.';
+        if ($this->model) $message = $this->model->translate($message, [], 'hubleto-framework-loader:Db\\Column\\Image');
+        throw new \Exception($this->getTitle() . ': ' . $message);
       }
     }
 

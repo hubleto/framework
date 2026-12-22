@@ -45,15 +45,15 @@ class User extends Model {
   public function describeColumns(): array
   {
     return array_merge(parent::describeColumns(), [
-      'email' => new \Hubleto\Framework\Db\Column\Email($this, 'Email'),
-      'login' => new \Hubleto\Framework\Db\Column\Varchar($this, 'Login'),
-      'password' => new \Hubleto\Framework\Db\Column\Password($this, 'Password'),
-      'type' => new \Hubleto\Framework\Db\Column\Integer($this, 'Type'),
-      'is_active' => new \Hubleto\Framework\Db\Column\Boolean($this, 'Active'),
-      'last_login_time' => new \Hubleto\Framework\Db\Column\DateTime($this, 'Time of last login'),
-      'last_login_ip' => new \Hubleto\Framework\Db\Column\Varchar($this, 'Last login IP'),
-      'last_access_time' => new \Hubleto\Framework\Db\Column\DateTime($this, 'Time of last access'),
-      'last_access_ip' => new \Hubleto\Framework\Db\Column\Varchar($this, 'Last access IP'),
+      'email' => new \Hubleto\Framework\Db\Column\Email($this, $this->translate('Email')),
+      'login' => new \Hubleto\Framework\Db\Column\Varchar($this, $this->translate('Login')),
+      'password' => new \Hubleto\Framework\Db\Column\Password($this, $this->translate('Password')),
+      'type' => new \Hubleto\Framework\Db\Column\Integer($this, $this->translate('Type')),
+      'is_active' => new \Hubleto\Framework\Db\Column\Boolean($this, $this->translate('Active')),
+      'last_login_time' => new \Hubleto\Framework\Db\Column\DateTime($this, $this->translate('Time of last login')),
+      'last_login_ip' => new \Hubleto\Framework\Db\Column\Varchar($this, $this->translate('Last login IP')),
+      'last_access_time' => new \Hubleto\Framework\Db\Column\DateTime($this, $this->translate('Time of last access')),
+      'last_access_ip' => new \Hubleto\Framework\Db\Column\Varchar($this, $this->translate('Last access IP')),
     ]);
   }
 

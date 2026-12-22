@@ -21,7 +21,7 @@ class UserRole extends \Hubleto\Framework\Model {
   public function describeColumns(): array
   {
     return array_merge(parent::describeColumns(), [
-      'name' => new \Hubleto\Framework\Db\Column\Varchar($this, 'Role name'),
+      'name' => new \Hubleto\Framework\Db\Column\Varchar($this, $this->translate('Role name')),
     ]);
   }
 }

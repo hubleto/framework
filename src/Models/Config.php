@@ -13,8 +13,8 @@ class Config extends Model
   public function describeColumns(): array
   {
     return array_merge(parent::describeColumns(), [
-      'path' => new \Hubleto\Framework\Db\Column\Varchar($this, 'Path'),
-      'value' => new \Hubleto\Framework\Db\Column\Text($this, 'Value'),
+      'path' => new \Hubleto\Framework\Db\Column\Varchar($this, $this->translate('Path')),
+      'value' => new \Hubleto\Framework\Db\Column\Text($this, $this->translate('Value')),
     ]);
   }
 
@@ -35,7 +35,7 @@ class Config extends Model
   public function describeTable(): \Hubleto\Framework\Description\Table
   {
     $description = parent::describeTable();
-    $description->ui['addButtonText'] = 'Add config';
+    $description->ui['addButtonText'] = $this->translate('Add config');
     $description->show(['header', 'fulltextSearch', 'columnSearch']);
     $description->hide(['footer']);
     return $description;
