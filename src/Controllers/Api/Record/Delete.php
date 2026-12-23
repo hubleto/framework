@@ -21,6 +21,8 @@ class Delete extends \Hubleto\Framework\Controllers\ApiController {
     $rowsAffected = 0;
     $id = $this->router()->urlParamAsInteger('id');
 
+    $this->permissionsManager()->checkModelPermittedForActiveUser($this->router()->urlParamAsString('model'));
+
     if ($this->config()->getAsBool('encryptRecordIds')) {
       $hash = $this->router()->urlParamAsString('hash');
       $ok = $hash == \Hubleto\Framework\Helper::encrypt($this->router()->urlParamAsString('id'), '', true);

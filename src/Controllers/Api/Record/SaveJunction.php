@@ -13,6 +13,13 @@ class SaveJunction extends \Hubleto\Framework\Controllers\ApiController
     $junctionSourceRecordId = $this->router()->urlParamAsInteger('junctionSourceRecordId');
     $junctionDestinationRecordId = $this->router()->urlParamAsInteger('junctionDestinationRecordId');
 
+    try {
+      $this->permissionsManager()->checkModelPermittedForActiveUser($junctionModel);
+    } catch (\Hubleto\Framework\Exceptions\NotEnoughPermissionsException $e) {
+      http_response_code(403);
+      return ['status' => 'error', 'message' => $e->getMessage()];
+    }
+
     $jModel = $this->getModel($junctionModel);
 
     $tmp = $jModel

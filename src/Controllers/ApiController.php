@@ -19,6 +19,14 @@ class ApiController extends \Hubleto\Framework\Controller
   {
     try {
       return $this->response();
+    } catch (\Hubleto\Framework\Exceptions\NotEnoughPermissionsException $e) {
+      http_response_code(403);
+
+      return [
+        'status' => 'error',
+        'code' => $e->getCode(),
+        'message' => $e->getMessage(),
+      ];
     } catch (RecordSaveException $e) {
       http_response_code(422);
 

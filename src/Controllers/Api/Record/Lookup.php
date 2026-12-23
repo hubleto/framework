@@ -18,6 +18,10 @@ class Lookup extends \Hubleto\Framework\Controllers\ApiController {
 
   public function response(): array
   {
+    if ($this->model->lookupRequiresModelPermission) {
+      $this->permissionsManager()->checkModelPermittedForActiveUser($this->router()->urlParamAsString('model'));
+    }
+
     $search = $this->router()->urlParamAsString('search');
     $query = $this->model->record->prepareLookupQuery($search);
 

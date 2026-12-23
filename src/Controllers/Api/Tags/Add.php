@@ -24,6 +24,7 @@ class Add extends \Hubleto\Framework\Controller
       if ($dataKey == '') throw new \Exception("Unknown  model");
       if ($id == 0) throw new \Exception("Unknown id");
 
+      $this->permissionsManager()->checkModelPermittedForActiveUser($model);
       $tmpModel = $this->getModel($model);
       $junctionData = $tmpModel->junctions[$junction] ?? null;
 

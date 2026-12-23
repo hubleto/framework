@@ -16,6 +16,8 @@ class Get extends \Hubleto\Framework\Controllers\ApiController {
 
   public function response(): array
   {
+    $this->permissionsManager()->checkModelPermittedForActiveUser($this->router()->urlParamAsString('model'));
+
     $record = [];
 
     $idEncrypted = $this->router()->urlParamAsString('id');

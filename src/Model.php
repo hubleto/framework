@@ -36,6 +36,13 @@ class Model extends Core implements Interfaces\ModelInterface
    */
   public ?string $lookupSqlValue = NULL;
 
+  /**
+   * Lookups (api/record/lookup) are available to every signed-in user, so that forms can show
+   * and select records of other apps. Set to true if the lookup value is sensitive (e.g. tokens):
+   * the lookup is then available only to users permitted to access the model's app.
+   */
+  public bool $lookupRequiresModelPermission = false;
+
   public ?string $lookupUrlDetail = '';
   public ?string $lookupUrlAdd = '';
 

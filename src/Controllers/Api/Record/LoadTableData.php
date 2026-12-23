@@ -22,6 +22,8 @@ class LoadTableData extends \Hubleto\Framework\Controllers\ApiController {
 
   public function response(): array
   {
+    $this->permissionsManager()->checkModelPermittedForActiveUser($this->router()->urlParamAsString('model'));
+
     $crudController = $this->router()->urlParamAsString('crudController');
 
     $fulltextSearch = $this->router()->urlParamAsString('fulltextSearch');

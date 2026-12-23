@@ -26,6 +26,7 @@ class Data extends \Hubleto\Framework\Controller
       if ($model == '') throw new \Exception("Unknown model");
       if ($junction == '') throw new \Exception("Unknown junction model");
 
+      $this->permissionsManager()->checkModelPermittedForActiveUser($model);
       $tmpModel = $this->getModel($model);
 
       $junctionData = $tmpModel->junctions[$junction] ?? null;

@@ -18,6 +18,8 @@ class LoadTreeData extends \Hubleto\Framework\Controllers\ApiController {
 
   public function response(): array
   {
+    $this->permissionsManager()->checkModelPermittedForActiveUser($this->router()->urlParamAsString('model'));
+
     try {
       return $this->model->record->loadTreeData(
         $this->router()->urlParamAsString('fulltextSearch'),

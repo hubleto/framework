@@ -192,4 +192,80 @@ class PermissionsManager extends Core implements Interfaces\PermissionsManagerIn
 
     return is_array($userApps) && in_array($app->namespace, $userApps);
   }
+
+  /**
+   * True if the active user is an administrator (administrator type or role)
+   * or if all permissions are granted (e.g. in CLI scripts).
+   */
+  public function isActiveUserAdministrator(): bool
+  {
+    if ($this->grantAllPermissions) return true;
+
+    $userRoles = $this->authProvider()->getUserRoles();
+    $userType = $this->authProvider()->getUserType();
+
+    return in_array($userType, $this->administratorTypes)
+      || count(array_intersect($this->administratorRoles, $userRoles)) > 0
+    ;
+  }
+
+  /**
+   * Returns the namespace of the app to which the model class belongs,
+   * e.g. 'Hubleto\App\Community\Customers' for 'Hubleto/App/Community/Customers/Models/Customer'.
+   */
+  public function getAppNamespaceOfModel(string $modelClass): string
+  {
+    $modelClass = trim(str_replace('/', '\\', $modelClass), '\\');
+    if (preg_match('/^(.*?)\\\\Models\\\\/', $modelClass, $m)) return $m[1];
+    return '';
+  }
+
+  /**
+   * Checks whether the active user may read or change records of the model through
+   * the generic record API (api/record/*).
+   *
+   * The user must have access to the app of the model. Apps listed in the configuration
+   * 'recordApi/relatedApps' extend the access: e.g. ['Hubleto\App\Community\Customers' => ['Hubleto\App\Community\Contacts']]
+   * means that a user with access to Customers may also work with the models of Contacts
+   * (e.g. contacts shown in the customer's form). Which records are available is decided
+   * afterwards by the model's getPermissions() and by the record manager's read query.
+   *
+   * @param string $modelClass The model as given in the request (before dependency injection).
+   */
+  public function isModelPermittedForActiveUser(string $modelClass): bool
+  {
+    if ($this->isActiveUserAdministrator()) return true;
+
+    $modelAppNamespace = $this->getAppNamespaceOfModel($modelClass);
+    if ($modelAppNamespace === '') return false;
+
+    $modelApp = $this->appManager()->getApp($modelAppNamespace);
+    if ($modelApp === null) return false;
+    if ($this->isAppPermittedForActiveUser($modelApp)) return true;
+
+    $relatedApps = $this->config()->getAsArray('recordApi/relatedApps');
+    foreach ($relatedApps as $appNamespace => $relatedAppNamespaces) {
+      if (!is_array($relatedAppNamespaces)) continue;
+      $relatedAppNamespaces = array_map(fn($ns) => trim(str_replace('/', '\\', (string) $ns), '\\'), $relatedAppNamespaces);
+      if (!in_array($modelAppNamespace, $relatedAppNamespaces, true)) continue;
+
+      $app = $this->appManager()->getApp((string) $appNamespace);
+      if ($app !== null && $this->isAppPermittedForActiveUser($app)) return true;
+    }
+
+    return false;
+  }
+
+  /**
+   * Throws NotEnoughPermissionsException if the active user may not work with the model
+   * through the generic record API.
+   */
+  public function checkModelPermittedForActiveUser(string $modelClass): void
+  {
+    if (!$this->isModelPermittedForActiveUser($modelClass)) {
+      throw new Exceptions\NotEnoughPermissionsException(
+        $this->translate("You don't have permissions to access the records of this module.")
+      );
+    }
+  }
 }

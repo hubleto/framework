@@ -22,6 +22,7 @@ class Delete extends \Hubleto\Framework\Controller
       if ($junction == '') throw new \Exception("Unknown junction model");
       if ($id == 0) throw new \Exception("Unknown id");
 
+      $this->permissionsManager()->checkModelPermittedForActiveUser($model);
       $tmpModel = $this->getModel($model);
       $junctionData = $tmpModel->junctions[$junction] ?? null;
 
