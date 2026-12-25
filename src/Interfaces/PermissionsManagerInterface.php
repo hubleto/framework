@@ -19,6 +19,8 @@ interface PermissionsManagerInterface
   public function loadPermissions(): array;
   public function isAppPermittedForActiveUser(\Hubleto\Framework\Interfaces\AppInterface $app): bool;
   public function isActiveUserAdministrator(): bool;
+  public function isAppRestrictedToAdministrators(string $appNamespace): bool;
+  public function checkControllerAppForActiveUser(object $controller): void;
   public function getAppNamespaceOfModel(string $modelClass): string;
   public function isModelPermittedForActiveUser(string $modelClass): bool;
   public function checkModelPermittedForActiveUser(string $modelClass): void;

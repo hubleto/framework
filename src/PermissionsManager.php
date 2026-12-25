@@ -180,12 +180,17 @@ class PermissionsManager extends Core implements Interfaces\PermissionsManagerIn
 
     if (
       $this->grantAllPermissions
-      || $app->permittedForAllUsers
       || in_array($userType, $this->administratorTypes)
       || count(array_intersect($this->administratorRoles, $userRoles)) > 0
     ) {
       return true;
     }
+
+    // apps restricted to administrators are not available to other users, even if they are
+    // otherwise available to all users (e.g. Help or About)
+    if ($this->isAppRestrictedToAdministrators((string) $app->namespace)) return false;
+
+    if ($app->permittedForAllUsers) return true;
 
     $user = $this->authProvider()->getUser();
     $userApps = @json_decode($user['apps'], true);
@@ -207,6 +212,40 @@ class PermissionsManager extends Core implements Interfaces\PermissionsManagerIn
     return in_array($userType, $this->administratorTypes)
       || count(array_intersect($this->administratorRoles, $userRoles)) > 0
     ;
+  }
+
+  /**
+   * True if the app is available only to administrators. The apps are listed in the configuration
+   * 'access/administratorOnlyApps' (array of app namespaces).
+   */
+  public function isAppRestrictedToAdministrators(string $appNamespace): bool
+  {
+    $appNamespace = trim(str_replace('/', '\\', $appNamespace), '\\');
+    if ($appNamespace === '') return false;
+
+    foreach ($this->config()->getAsArray('access/administratorOnlyApps') as $restrictedApp) {
+      if (trim(str_replace('/', '\\', (string) $restrictedApp), '\\') === $appNamespace) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Throws NotEnoughPermissionsException if the controller belongs to an app that is restricted
+   * to administrators and the active user is not an administrator. It covers also controllers
+   * that are otherwise permitted for all users.
+   */
+  public function checkControllerAppForActiveUser(object $controller): void
+  {
+    if ($this->isActiveUserAdministrator()) return;
+
+    $class = trim(get_class($controller), '\\');
+    if (!preg_match('/^(.*?)\\\\Controllers\\\\/', $class, $m)) return;
+
+    if ($this->isAppRestrictedToAdministrators($m[1])) {
+      throw new Exceptions\NotEnoughPermissionsException(
+        $this->translate("You don't have permissions to access this module.")
+      );
+    }
   }
 
   /**
